@@ -125,13 +125,19 @@ nonisolated struct SongRenderer: Sendable {
 
     /// Works out every strum (when, which chord, how loud, when it's silenced) without
     /// making any sound. Fast: no audio is mixed here.
+    /// `fromQuarter` starts partway through a bar (say, where a lyric line begins);
+    /// otherwise playback starts at the top of bar `fromMeasure`.
     func prepare(chart: ChordChart,
                  capo: Int,
                  plan: StrumPlan,
                  bpm: Double,
-                 fromMeasure: Int = 0,
+                 fromMeasure requestedMeasure: Int = 0,
+                 fromQuarter: Double? = nil,
                  countIn: Bool) -> PreparedSong {
         let measures = chart.measures
+        let fromMeasure = fromQuarter.flatMap { quarter in
+            measures.firstIndex { quarter >= $0.start - 1e-6 && quarter < $0.end - 1e-6 }
+        } ?? requestedMeasure
         guard measures.indices.contains(fromMeasure), bpm > 0 else {
             return PreparedSong(events: [], strums: [], capo: capo, countInBeats: 0, beatSeconds: 0.5,
                                 countInDuration: 0, duration: 0, sampleRate: sampleRate)
@@ -142,11 +148,11 @@ nonisolated struct SongRenderer: Sendable {
         let countInBeats = countIn ? firstMeasure.beats : 0
         let beatSeconds = firstMeasure.beatLength * secondsPerQuarter
         let countInDuration = Double(countInBeats) * beatSeconds
-        let startQuarter = firstMeasure.start
+        let startQuarter = max(firstMeasure.start, fromQuarter ?? firstMeasure.start)
 
         // 1. Decide what happens on every step (8th or 16th note).
         let events = strumEvents(chart: chart, plan: plan, bpm: bpm, fromMeasure: fromMeasure,
-                                 countInDuration: countInDuration)
+                                 fromQuarter: startQuarter, countInDuration: countInDuration)
 
         let songEnd = countInDuration + plan.seconds(from: startQuarter, to: measures.last?.end ?? startQuarter,
                                                      secondsPerQuarter: secondsPerQuarter)
@@ -247,11 +253,12 @@ nonisolated struct SongRenderer: Sendable {
     /// What happens on every step (8th or 16th note) of the chart, without making any sound.
     /// Used for playback and to draw the bars in the song builder.
     func strumEvents(chart: ChordChart, plan: StrumPlan, bpm: Double = 100,
-                     fromMeasure: Int = 0, countInDuration: Double = 0) -> [StrumEvent] {
+                     fromMeasure: Int = 0, fromQuarter: Double? = nil,
+                     countInDuration: Double = 0) -> [StrumEvent] {
         let measures = chart.measures
         guard measures.indices.contains(fromMeasure), bpm > 0 else { return [] }
         let secondsPerQuarter = 60.0 / bpm
-        let startQuarter = measures[fromMeasure].start
+        let startQuarter = max(measures[fromMeasure].start, fromQuarter ?? measures[fromMeasure].start)
 
         var events: [StrumEvent] = []
         var previousEntryID: Int? = nil
@@ -269,6 +276,8 @@ nonisolated struct SongRenderer: Sendable {
                     ? Int(((quarter - plan.patternStart(at: quarter)) * perQuarter).rounded())
                     : Int((offset * perQuarter).rounded())
                 defer { quarter += pattern.stepLength }
+                // Starting partway through the bar: skip the steps before the start.
+                guard quarter >= startQuarter - 1e-6 else { continue }
 
                 guard let entry = chart.entries.first(where: {
                     $0.start <= quarter + 1e-6 && quarter + 1e-6 < $0.end

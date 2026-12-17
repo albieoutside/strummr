@@ -298,6 +298,17 @@ struct SongBuilderView: View {
         Dictionary(uniqueKeysWithValues: song.playbackOrder.enumerated().map { ($1.id, $0) })
     }
 
+    /// Plays from the start of a line to the end of the song (with the count-in, if on).
+    private func play(fromLine lineID: UUID) {
+        guard let quarter = song.startQuarter(ofLine: lineID) else { return }
+        audio.play(chart: song.chordChart(),
+                   capo: 0,
+                   plan: plan,
+                   bpm: song.tempo,
+                   fromQuarter: quarter,
+                   countIn: countIn)
+    }
+
     private func togglePlayback() {
         if audio.isPlaying {
             audio.stop()
@@ -623,7 +634,8 @@ struct SongBuilderView: View {
                            straightenChanges: line.chords.contains { $0.offsetSixteenths != 0 }
                                ? { song.setOffsets(0, inLine: line.id) } : nil,
                            slowsDown: line.chords.isEmpty ? nil : line.ritardando == true,
-                           toggleSlowDown: { song.setRitardando(line.ritardando != true, inLine: line.id) })
+                           toggleSlowDown: { song.setRitardando(line.ritardando != true, inLine: line.id) },
+                           playFromHere: song.playbackOrder.isEmpty ? nil : { play(fromLine: line.id) })
     }
 
     // MARK: - Copy, paste, select
@@ -895,6 +907,8 @@ struct LineActions {
     /// Whether the line slows down (nil = no chords, so nothing to slow).
     var slowsDown: Bool? = nil
     var toggleSlowDown: () -> Void = {}
+    /// Start playback here (nil = nothing plays from this line on).
+    var playFromHere: (() -> Void)? = nil
 }
 
 /// The line being held and slid.
@@ -935,6 +949,10 @@ struct LineMenu: View {
 
     var body: some View {
         Menu {
+            if let play = actions.playFromHere {
+                Button("Play from this line", systemImage: "play.circle", action: play)
+                Divider()
+            }
             Button("Move up", systemImage: "arrow.up", action: actions.moveUp)
                 .disabled(!actions.canMoveUp)
             Button("Move down", systemImage: "arrow.down", action: actions.moveDown)
@@ -1031,6 +1049,18 @@ struct LyricChordLine: View {
                     .foregroundStyle(Theme.accentDeep)
                     .padding(.top, 6)
                     .help("Slows down across this line")
+            }
+            if let play = actions.playFromHere {
+                Button(action: play) {
+                    Image(systemName: "play.circle")
+                        .font(.title3)
+                        .foregroundStyle(Theme.accentDeep)
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Play from this line")
+                .accessibilityLabel("Play from this line")
             }
             LineMenu(actions: actions)
         }

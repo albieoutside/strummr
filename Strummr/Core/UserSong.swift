@@ -426,6 +426,15 @@ nonisolated struct UserSong: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Where playback starts for "play from this line": the line's first chord (or stop),
+    /// counting pushes, in quarter notes. A line with no chords, like a "Chorus" heading,
+    /// starts at the next chord after it. Nil if nothing plays from there on.
+    func startQuarter(ofLine lineID: UUID) -> Double? {
+        guard let index = lines.firstIndex(where: { $0.id == lineID }) else { return nil }
+        let fromHere = Set(lines[index...].flatMap { $0.chords.map(\.id) })
+        return timeline().first { fromHere.contains($0.placed.id) }?.start
+    }
+
     /// Turns slowing down across a line on or off.
     mutating func setRitardando(_ on: Bool, inLine lineID: UUID) {
         guard let index = lines.firstIndex(where: { $0.id == lineID }) else { return }

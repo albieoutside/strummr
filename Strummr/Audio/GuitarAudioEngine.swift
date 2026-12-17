@@ -129,12 +129,14 @@ final class GuitarAudioEngine {
              fromMeasure: fromMeasure, countIn: countIn)
     }
 
-    /// Play with a strumming pattern that can change partway through the song.
+    /// Play with a strumming pattern that can change partway through the song, from the
+    /// top of bar `fromMeasure`, or from `fromQuarter` (any point, like the start of a line).
     func play(chart: ChordChart,
               capo: Int,
               plan: StrumPlan,
               bpm: Double,
               fromMeasure: Int = 0,
+              fromQuarter: Double? = nil,
               countIn: Bool) {
         guard startEngine() else { return }
         stop()
@@ -148,7 +150,8 @@ final class GuitarAudioEngine {
         let bank = self.bank
         Task {
             let prepared = await Self.prepare(renderer: renderer, chart: chart, capo: capo, plan: plan,
-                                              bpm: bpm, fromMeasure: fromMeasure, countIn: countIn)
+                                              bpm: bpm, fromMeasure: fromMeasure, fromQuarter: fromQuarter,
+                                              countIn: countIn)
             guard token == playToken else { return }
             timeline = Playback(events: prepared.events.sorted { $0.time < $1.time }, countInDuration: prepared.countInDuration,
                                 duration: prepared.duration)
@@ -168,8 +171,10 @@ final class GuitarAudioEngine {
     /// Works out every strum, off the main thread.
     @concurrent
     private static func prepare(renderer: SongRenderer, chart: ChordChart, capo: Int, plan: StrumPlan,
-                                bpm: Double, fromMeasure: Int, countIn: Bool) async -> PreparedSong {
-        renderer.prepare(chart: chart, capo: capo, plan: plan, bpm: bpm, fromMeasure: fromMeasure, countIn: countIn)
+                                bpm: Double, fromMeasure: Int, fromQuarter: Double?,
+                                countIn: Bool) async -> PreparedSong {
+        renderer.prepare(chart: chart, capo: capo, plan: plan, bpm: bpm, fromMeasure: fromMeasure,
+                         fromQuarter: fromQuarter, countIn: countIn)
     }
 
     /// Mixes the song in pieces in the background: a short first piece so sound starts
