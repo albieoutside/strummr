@@ -36,3 +36,10 @@ This repository holds the source files only. To build:
 2. Replace the generated groups' Swift files with the contents of `Strummr/` and `StrummrTests/`, keeping Xcode's `StrummrApp.swift` and `Assets.xcassets`.
 3. Add microphone usage descriptions (`NSMicrophoneUsageDescription`) for the tuner.
 4. Run. `⌘U` runs the tests.
+
+## Staying in sync
+
+Updates are pushed straight to `main`. To have them show up in Xcode on their own:
+
+1. Clone the repo on your Mac and keep the Xcode project inside it: `Strummr.xcodeproj` at the top, with `StrummrApp.swift` and `Assets.xcassets` in `Strummr/`. If the `Strummr` group uses a synchronized folder (Xcode 16 and later), new source files are picked up without adding them to the target.
+2. Turn on auto-pull once: `bash scripts/install-autopull.sh`. It pulls every minute in the background (fast-forward only, so it never overwrites your own changes). Turn it off with `bash scripts/install-autopull.sh --uninstall`.
