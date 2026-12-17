@@ -182,8 +182,8 @@ struct SongBuilderView: View {
         .navigationTitle(song.title.isEmpty ? "Untitled Song" : song.title)
         .onChange(of: song) { store.update(song) }
         // Render this song's notes ahead of time so Play starts right away.
-        .task(id: song.usedSymbols) {
-            audio.warmUp(chords: song.usedSymbols.compactMap { Chord(symbol: $0) }, capo: 0)
+        .task(id: song.usedSymbols + ["capo \(song.capo)"]) {
+            audio.warmUp(chords: song.usedSymbols.compactMap { Chord(symbol: $0) }, capo: song.capo)
         }
         .task {
             while !Task.isCancelled {
@@ -259,6 +259,17 @@ struct SongBuilderView: View {
                 Text("\(Int(song.tempo)) BPM")
                     .monospacedDigit()
                     .frame(width: 76, alignment: .trailing)
+
+                // The chords are the shapes you play; a capo makes them sound higher.
+                Picker("Capo", selection: capoBinding) {
+                    Text("No capo").tag(0)
+                    ForEach(1...9, id: \.self) { fret in
+                        Text("Capo \(fret)").tag(fret)
+                    }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                .help("Play the same shapes with a capo: the song sounds higher")
             }
 
             // Only this strip follows the playhead, so the rest of the screen doesn't
@@ -322,11 +333,20 @@ struct SongBuilderView: View {
         Dictionary(uniqueKeysWithValues: song.playbackOrder.enumerated().map { ($1.id, $0) })
     }
 
+    /// Changing the capo stops playback (the notes all change).
+    private var capoBinding: Binding<Int> {
+        Binding(get: { song.capo },
+                set: { fret in
+                    audio.stop()
+                    song.capo = fret
+                })
+    }
+
     /// Plays from the start of a line to the end of the song (with the count-in, if on).
     private func play(fromLine lineID: UUID) {
         guard let quarter = song.startQuarter(ofLine: lineID) else { return }
         audio.play(chart: song.chordChart(),
-                   capo: 0,
+                   capo: song.capo,
                    plan: plan,
                    bpm: song.tempo,
                    fromQuarter: quarter,
@@ -338,7 +358,7 @@ struct SongBuilderView: View {
             audio.stop()
         } else {
             audio.play(chart: song.chordChart(),
-                       capo: 0,
+                       capo: song.capo,
                        plan: plan,
                        bpm: song.tempo,
                        countIn: countIn)
@@ -529,7 +549,7 @@ struct SongBuilderView: View {
         let ids = song.insert(suggestion.symbols, after: anchor.id)
         suggestion.symbols.forEach(addToPalette)
         selectedChordID = ids.last
-        if let first = suggestion.chords.first { audio.strum(first, capo: 0) }
+        if let first = suggestion.chords.first { audio.strum(first, capo: song.capo) }
     }
 
     // MARK: - Chord bank
@@ -549,7 +569,7 @@ struct SongBuilderView: View {
                       onTap: { symbol in
                           if mode == .chords { tapPaletteChord(symbol) } else { play(symbol) }
                       },
-                      onAudition: { audio.strum($0, capo: 0) },
+                      onAudition: { audio.strum($0, capo: song.capo) },
                       onHearInSong: hearInSong,
                       onSwapAll: { from, to in swap(from, to, only: nil) },
                       onSwapOne: { id, to in
@@ -623,7 +643,7 @@ struct SongBuilderView: View {
         var preview = UserSong()
         preview.lines = [LyricLine(text: "", chords: symbols.map { PlacedChord(symbol: $0, wordIndex: 0, beats: 4) })]
         let start = song.timeline().first { $0.placed.id == order[index].id }?.start ?? 0
-        audio.play(chart: preview.chordChart(), capo: 0, plan: StrumPlan(plan.pattern(at: start)),
+        audio.play(chart: preview.chordChart(), capo: song.capo, plan: StrumPlan(plan.pattern(at: start)),
                    bpm: song.tempo, countIn: false)
         audio.isPreview = true
     }
@@ -633,7 +653,7 @@ struct SongBuilderView: View {
         let ids = song.fill(suggestion.symbols, inLine: line.id)
         suggestion.symbols.forEach(addToPalette)
         selectedChordID = ids.last
-        if let first = suggestion.chords.first { audio.strum(first, capo: 0) }
+        if let first = suggestion.chords.first { audio.strum(first, capo: song.capo) }
     }
 
     // MARK: - Lines
@@ -901,7 +921,7 @@ struct SongBuilderView: View {
 
     private func play(_ symbol: String) {
         guard let chord = Chord(symbol: symbol) else { return }
-        audio.strum(chord, capo: 0)
+        audio.strum(chord, capo: song.capo)
     }
 }
 

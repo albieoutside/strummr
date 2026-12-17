@@ -74,9 +74,17 @@ struct SongChordBank: View {
 
             if !symbols.isEmpty {
                 HStack(spacing: 8) {
-                    Text("Key of \(key.name)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Key of \(key.name)")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        if song.capo > 0 {
+                            // The shapes are in one key; with the capo it sounds in another.
+                            Text("Sounds in \(MusicalKey(tonic: key.tonic.transposed(by: song.capo), isMinor: key.isMinor).name) with capo \(song.capo)")
+                                .font(.caption)
+                                .foregroundStyle(Theme.accentDeep)
+                        }
+                    }
                     Spacer(minLength: 0)
                     Button { onTranspose(-1) } label: { Image(systemName: "minus") }
                         .help("Move the whole song down a half step")

@@ -133,6 +133,15 @@ nonisolated struct UserSong: Codable, Identifiable, Hashable, Sendable {
     var updatedAt = Date()
     /// The feel you're going for; suggestions follow it. nil = no suggestions.
     var mood: SongMood? = nil
+    /// Saved capo fret (nil = no capo). Use `capo`; this is optional so older songs load.
+    var capoFret: Int? = nil
+
+    /// The fret the capo is on (0 = none). Chords are written as the shapes you play;
+    /// with a capo they sound higher.
+    var capo: Int {
+        get { capoFret ?? 0 }
+        set { capoFret = newValue > 0 ? min(newValue, 11) : nil }
+    }
 
     /// The song's pattern among the built-in presets (Old Faithful if it's a custom one).
     var pattern: StrumPattern { resolvedPattern(in: StrumPattern.presets) }

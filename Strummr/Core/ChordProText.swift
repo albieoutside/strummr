@@ -76,6 +76,8 @@ nonisolated enum ChordProText {
     nonisolated struct Sheet: Sendable {
         var title: String?
         var tempo: Double?
+        /// From "Capo: 2" or {capo: 2}.
+        var capo: Int?
         var lines: [LyricLine] = []
         /// Strumming patterns the sheet spelled out (chords refer to them by name).
         var patterns: [StrumPattern] = []
@@ -117,6 +119,8 @@ nonisolated enum ChordProText {
                 switch info.key {
                 case "title" where !info.value.isEmpty: reader.sheet.title = info.value
                 case "tempo": reader.sheet.tempo = number(in: info.value) ?? reader.sheet.tempo
+                case "capo":
+                    if let fret = Int(info.value.filter(\.isNumber)), (0...11).contains(fret) { reader.sheet.capo = fret }
                 case "count": reader.countRow = row
                 case "strum": reader.readStrum(row: row, value: info.value)
                 case "volume": reader.pending.dynamics = Dynamics(word: info.value)
@@ -450,6 +454,7 @@ nonisolated enum ChordProText {
             switch key {
             case "title", "t": return ("title", value)
             case "tempo": return ("tempo", value)
+            case "capo": return ("capo", value)
             default: return nil
             }
         }

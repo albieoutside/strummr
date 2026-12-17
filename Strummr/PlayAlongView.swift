@@ -86,7 +86,7 @@ extension PlayAlongSheet {
                 isHeading: line.chords.isEmpty)
         }
         self.init(title: song.title.isEmpty ? "Untitled Song" : song.title,
-                  chart: song.chordChart(), plan: plan, bpm: song.tempo, capo: 0,
+                  chart: song.chordChart(), plan: plan, bpm: song.tempo, capo: song.capo,
                   cues: cues, rows: rows, hasLyrics: true)
     }
 
@@ -201,7 +201,9 @@ struct PlayAlongView: View {
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                Text("\(Int((sheet.bpm * pace).rounded())) BPM" + (abs(pace - 1) > 0.001 ? " · \(Int((pace * 100).rounded()))% pace" : ""))
+                Text("\(Int((sheet.bpm * pace).rounded())) BPM"
+                     + (abs(pace - 1) > 0.001 ? " · \(Int((pace * 100).rounded()))% pace" : "")
+                     + (sheet.capo > 0 ? " · Capo \(sheet.capo)" : ""))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()

@@ -398,9 +398,11 @@ struct SongChartView: View {
                 set: { if !$0 { savedSongTitle = nil } })
     }
 
-    /// Copies the chart (as it sounds, with the current tempo and strumming) into My Songs.
+    /// Copies the chart into My Songs with the current tempo and strumming. With a capo
+    /// on, it keeps the shapes you play and the capo, so it sounds the same.
     private func saveAsSong() {
-        let song = UserSong(chart: soundingChart, tempo: tempo, plan: plan)
+        var song = UserSong(chart: shapeChart, tempo: tempo, plan: plan)
+        song.capo = capo
         store.add(song)
         savedSongTitle = song.title
     }

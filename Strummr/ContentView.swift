@@ -225,6 +225,7 @@ struct ContentView: View {
         var song = UserSong()
         song.title = sheet.title ?? url.deletingPathExtension().lastPathComponent
         if let tempo = sheet.tempo { song.tempo = tempo }
+        if let capo = sheet.capo { song.capo = capo }
         song.lines = sheet.lines
         store.add(song)
         path.append(.editor(song.id))
