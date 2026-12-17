@@ -1279,6 +1279,8 @@ struct PlacedChordChip: View {
     let onRemove: () -> Void
 
     @Environment(PatternStore.self) private var patterns
+    /// Tapping a chord plays it and shows its shape.
+    @State private var showingShape = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -1315,7 +1317,16 @@ struct PlacedChordChip: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
         .modifier(ChipPlayhead(playIndex: playIndex, isSelected: isSelected))
-        .onTapGesture(perform: onPlay)
+        .onTapGesture {
+            onPlay()
+            if placed.chord != nil { showingShape = true }
+        }
+        .popover(isPresented: $showingShape, arrowEdge: .bottom) {
+            if let chord = placed.chord {
+                ChordShapePopover(symbol: placed.symbol, chord: chord, onPlay: onPlay)
+                    .presentationCompactAdaptation(.popover)
+            }
+        }
         .draggable("move:\(placed.id.uuidString)") {
             ChordChipLabel(symbol: placed.symbol, isArmed: true)
         }
@@ -1533,4 +1544,38 @@ struct BankUndo {
     /// For key changes: how many half steps in all.
     var steps: Int? = nil
     var isUndone = false
+}
+
+/// The shape of a chord in the lyrics, shown when you tap it.
+struct ChordShapePopover: View {
+    let symbol: String
+    let chord: Chord
+    let onPlay: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(symbol)
+                .font(.title2.bold())
+                .foregroundStyle(Theme.ink)
+            Text(chord.spokenName)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let voicing = GuitarVoicings.voicing(for: chord) {
+                FretboardDiagram(voicing: voicing)
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 120, height: 150)
+                    .accessibilityLabel("\(symbol) chord shape")
+            } else {
+                Text("No shape for this one yet")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 140, height: 80)
+            }
+            Button("Hear it", systemImage: "speaker.wave.2.fill", action: onPlay)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(16)
+        .frame(minWidth: 170)
+    }
 }
