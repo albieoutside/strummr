@@ -155,10 +155,7 @@ final class GuitarAudioEngine {
             for await piece in Self.mixInPieces(prepared, renderer: renderer, bank: bank) {
                 guard token == playToken, isPlaying else { break }
                 guard let buffer = makeBuffer(piece) else { continue }
-                // Inside a Task, Swift would pick the `async` version of scheduleBuffer
-                // (which waits until the buffer has *finished playing*). Passing the
-                // completion handler picks the plain version, which returns right away.
-                songPlayer.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+                enqueue(buffer)
                 if isPreparing {
                     songPlayer.play()
                     isPreparing = false
@@ -318,6 +315,14 @@ final class GuitarAudioEngine {
 
         room.loadFactoryPreset(.smallRoom)
         room.wetDryMix = 15
+    }
+
+    /// Queues a piece of the song after the ones already queued and returns right away.
+    /// This is a plain (not async) function on purpose: called straight from the playback
+    /// Task, Swift would offer the `async` scheduleBuffer instead, which waits until the
+    /// piece has finished playing and would leave gaps between pieces.
+    private func enqueue(_ buffer: AVAudioPCMBuffer) {
+        songPlayer.scheduleBuffer(buffer, at: nil, options: [])
     }
 
     private func makeBuffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
