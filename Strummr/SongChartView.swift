@@ -23,6 +23,7 @@ struct SongChartView: View {
     /// Strum changes by bar: from this bar on, use this pattern.
     @State private var patternChanges: [Int: StrumPattern] = [:]
     @State private var countIn = true
+    @State private var showingPlayAlong = false
     @State private var savedSongTitle: String?
     @Environment(SongStore.self) private var store
 
@@ -98,6 +99,20 @@ struct SongChartView: View {
             }
         }
         .navigationTitle(chart.title)
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showingPlayAlong) {
+            PlayAlongView(sheet: PlayAlongSheet(title: chart.title, chart: shapeChart, plan: plan,
+                                                bpm: tempo, capo: capo))
+                .environment(audio)
+        }
+        #else
+        .sheet(isPresented: $showingPlayAlong) {
+            PlayAlongView(sheet: PlayAlongSheet(title: chart.title, chart: shapeChart, plan: plan,
+                                                bpm: tempo, capo: capo))
+                .environment(audio)
+                .frame(minWidth: 900, minHeight: 640)
+        }
+        #endif
         .task {
             // Keep the playhead in sync with the audio.
             while !Task.isCancelled {
@@ -201,8 +216,19 @@ struct SongChartView: View {
 
     private var playback: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Play along")
-                .font(.title3.bold())
+            HStack {
+                Text("Play along")
+                    .font(.title3.bold())
+                Spacer()
+                Button {
+                    audio.stop()
+                    showingPlayAlong = true
+                } label: {
+                    Label("Full screen", systemImage: "music.note.list")
+                }
+                .buttonStyle(.bordered)
+                .help("A full-screen view of the chords to play, with Easy, Medium and Hard levels")
+            }
 
             HStack(spacing: 16) {
                 Button {

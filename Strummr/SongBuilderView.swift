@@ -45,6 +45,7 @@ struct SongBuilderView: View {
     @State private var width: CGFloat = 0
     /// The last swap or key change from the chord bank, so it can be undone and redone.
     @State private var bankUndo: BankUndo?
+    @State private var showingPlayAlong = false
 
     private static let linesSpace = "lines"
     private static let rowSpacing: CGFloat = 12
@@ -140,6 +141,18 @@ struct SongBuilderView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showingPlayAlong) {
+            PlayAlongView(sheet: PlayAlongSheet(song: song, plan: plan))
+                .environment(audio)
+        }
+        #else
+        .sheet(isPresented: $showingPlayAlong) {
+            PlayAlongView(sheet: PlayAlongSheet(song: song, plan: plan))
+                .environment(audio)
+                .frame(minWidth: 900, minHeight: 640)
+        }
+        #endif
         .toolbar {
             if mode != .lyrics {
                 ToolbarItem(placement: .primaryAction) {
@@ -213,6 +226,17 @@ struct SongBuilderView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(song.playbackOrder.isEmpty)
+
+                Button {
+                    audio.stop()
+                    showingPlayAlong = true
+                } label: {
+                    Label("Play along", systemImage: "music.note.list")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(song.playbackOrder.isEmpty)
+                .help("A full-screen view of the chords to play, with Easy, Medium and Hard levels")
 
                 PatternMenu(selection: patternBinding)
 

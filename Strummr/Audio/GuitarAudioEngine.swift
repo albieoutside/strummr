@@ -24,6 +24,9 @@ final class GuitarAudioEngine {
     /// A short audition (like the chord bank's "Hear it in the song"), not the song itself:
     /// the song's chords and bars don't light up for it. Cleared by `stop()`.
     var isPreview = false
+    /// The chord entry sounding now (changes once per chord, not on every strum), for
+    /// screens that only care which chord is playing.
+    private(set) var currentEntryID: Int?
     /// The eighth note being played right now (nil when stopped or counting in).
     private(set) var currentEvent: StrumEvent?
     private(set) var lastError: String?
@@ -243,6 +246,7 @@ final class GuitarAudioEngine {
         isCountingIn = false
         isPreview = false
         currentEvent = nil
+        currentEntryID = nil
     }
 
     /// Call ~30 times a second while the view is visible to update the playhead.
@@ -262,6 +266,7 @@ final class GuitarAudioEngine {
 
         let event = countingIn ? nil : timeline.event(at: seconds)
         if event != currentEvent { currentEvent = event }
+        if event?.entryID != currentEntryID { currentEntryID = event?.entryID }
     }
 
     // MARK: - Setup
